@@ -1,0 +1,79 @@
+
+import os
+import shutil
+import yaml
+from tqdm import tqdm
+from config import *
+
+def filter_dataset():
+    print("Starting dataset preparation...")
+    
+    # Create structure
+    for split in ['train', 'valid', 'test']:
+        os.makedirs(os.path.join(DATA_DIR, split, 'images'), exist_ok=True)
+        os.makedirs(os.path.join(DATA_DIR, split, 'labels'), exist_ok=True)
+
+    # selected classes
+    target_classes = list(SELECTED_CLASSES.keys())
+    
+    for split in ['train', 'valid', 'test']:
+        print(f"Filtering {split} set...")
+        src_image_dir = os.path.join(ORIGINAL_DATA_PATH, split, 'images')
+        src_label_dir = os.path.join(ORIGINAL_DATA_PATH, split, 'labels')
+        
+        # If valid doesn't exist, try valid (case sensitive or named differently)
+        if not os.path.exists(src_image_dir):
+            if split == 'valid':
+                src_image_dir = os.path.join(ORIGINAL_DATA_PATH, 'valid', 'images')
+                src_label_dir = os.path.join(ORIGINAL_DATA_PATH, 'valid', 'labels')
+            if not os.path.exists(src_image_dir):
+                print(f"Warning: {src_image_dir} not found. Skipping.")
+                continue
+
+        images = [f for f in os.listdir(src_image_dir) if f.endswith(('.jpg', '.jpeg', '.png'))]
+        
+        count = 0
+        for img_name in tqdm(images[:1000]):  # Limit to 1000 per split for speed in this environment
+            label_name = img_name.rsplit('.', 1)[0] + '.txt'
+            label_path = os.path.join(src_label_dir, label_name)
+            
+            if os.path.exists(label_path):
+                with open(label_path, 'r') as f:
+                    lines = f.readlines()
+                
+                filtered_lines = []
+                for line in lines:
+                    parts = line.strip().split()
+                    if not parts: continue
+                    cls_id = int(parts[0])
+                    if cls_id in NEW_CLASS_ID:
+                        new_cls_id = NEW_CLASS_ID[cls_id]
+                        filtered_lines.append(f"{new_cls_id} {' '.join(parts[1:])}")
+                
+                if filtered_lines:
+                    # Copy image
+                    shutil.copy(os.path.join(src_image_dir, img_name), 
+                                os.path.join(DATA_DIR, split, 'images', img_name))
+                    # Write new label
+                    with open(os.path.join(DATA_DIR, split, 'labels', label_name), 'w') as f:
+                        f.write('\n'.join(filtered_lines))
+                    count += 1
+        
+        print(f"Processed {count} images for {split}")
+
+    # Create data.yaml for YOLO
+    yolo_yaml = {
+        'path': DATA_DIR,
+        'train': 'train/images',
+        'val': 'valid/images',
+        'test': 'test/images',
+        'names': {i: name for i, name in enumerate(CLASS_NAMES)}
+    }
+    
+    with open(os.path.join(PROJECT_DIR, 'data_custom.yaml'), 'w') as f:
+        yaml.dump(yolo_yaml, f)
+    
+    print("Dataset preparation complete.")
+
+if __name__ == "__main__":
+    filter_dataset()
