@@ -1,0 +1,35 @@
+
+import os
+
+# Paths
+BASE_DIR = r"d:\2026-02-ARTC-CFI-069"
+PROJECT_DIR = os.path.join(BASE_DIR, "trash_robot_project")
+DATA_DIR = os.path.join(PROJECT_DIR, "dataset")
+RESULTS_DIR = os.path.join(PROJECT_DIR, "results")
+MODELS_DIR = os.path.join(PROJECT_DIR, "models")
+
+# Original Data Path
+ORIGINAL_DATA_PATH = os.path.join(BASE_DIR, "archive (1)", "YOLO-Waste-Detection-1", "YOLO-Waste-Detection-1")
+
+# Selected Classes (6 Classes)
+SELECTED_CLASSES = {
+    1: "Aluminum can",
+    3: "Cardboard",
+    12: "Glass bottle",
+    21: "Paper",
+    23: "Plastic bag",
+    24: "Plastic bottle"
+}
+
+# New Class Mapping
+NEW_CLASS_ID = {old_id: i for i, old_id in enumerate(SELECTED_CLASSES.keys())}
+CLASS_NAMES = list(SELECTED_CLASSES.values())
+
+# Training Configuration
+YOLO_MODEL = "yolo11n.pt"  # Use YOLO11 nano model
+BATCH_SIZE = 16
+EPOCHS = 50
+IMG_SIZE = 640
+
+# Accuracy Target
+TARGET_ACCURACY = 0.96  # 0.95 to 0.98 range
